@@ -15,3 +15,6 @@ wheels/
 data/
 logs/download_audit.csv
 *.log
+
+# Personal step-by-step build checklist
+todo_.md
