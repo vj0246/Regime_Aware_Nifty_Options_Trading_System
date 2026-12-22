@@ -1,0 +1,35 @@
+[project]
+name = "nifty-regime"
+version = "0.1.0"
+description = "Causal regime detection and defined-risk NIFTY options research system"
+authors = [
+    { name = "Vivaan Jain" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "arch>=9.0.0",
+    "duckdb>=2.0.1",
+    "hmmlearn>=0.3.3",
+    "jumpmodels>=0.1.1",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "polars>=2.2.0",
+    "pyarrow>=27.0.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "requests>=2.34.2",
+    "scipy>=1.18.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.27,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

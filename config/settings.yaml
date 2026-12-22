@@ -1,0 +1,24 @@
+# Frozen research configuration (docs/SPEC.md v2.1).
+# After the prereg-v2.1 git tag, any change here must be logged as a trial in logs/experiment_ledger.csv.
+
+paths:
+  data_root: data
+  logs_root: logs
+
+ranges:
+  fo_bhavcopy:   {start: 2005-01-01, end: 2026-12-31}
+  nifty_spot:    {start: 2000-01-01, end: 2026-12-31}
+  india_vix:     {start: 2007-01-01, end: 2026-12-31}   # ingestion records the true first available date
+  rbi_tbill_91d: {start: 2005-01-01, end: 2026-12-31}
+
+evaluation:
+  oos_start: 2008-07-01       # first walk-forward OOS day
+  holdout_start: 2025-01-01   # sealed holdout: run once, after the main-OOS kill decision
+  end: 2026-12-31
+  refit_months: [1, 7]        # fixed-calendar refits on the 1st of these months
+
+scraper:
+  min_sleep_s: 2.0
+  max_sleep_s: 6.0
+  max_retries: 5
+  timeout_s: 30.0

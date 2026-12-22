@@ -1,0 +1,1 @@
+trial_id,utc_timestamp,git_commit,config_hash,variant,phase,window_start,window_end,touched_oos,touched_holdout,params_json,metrics_json,notes
