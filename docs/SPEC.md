@@ -344,7 +344,7 @@ tests/
 18. **Statistics:** paired block bootstrap, Deflated Sharpe, era consistency, sealed 2025-26 holdout, and an explicit numeric decision rule (v2.0's "outperforms" was undefined).
 19. **Greek P&L attribution** added.
 20. **2026 cost schedule** applied to all eras, with every rate marked UNVERIFIED until reconciled.
-21. **Tooling:** jugaad-data dropped for F&O (the direct archive downloader is verified working); Python 3.12 + uv; refits on an expanding window (v2.0 left expanding vs rolling open); repo moved out of OneDrive.
+21. **Tooling:** jugaad-data dropped for F&O (the direct archive downloader is verified working); Python 3.12 + uv; refits on an expanding window (v2.0 left expanding vs rolling open).
 22. **Underlying = continuous near-month futures** from dataset 1 (2000-06 onward) instead of spot OHLC. Spot OHLC before 2013 has no free official source (the niftyindices API is login-gated; the NSE index file starts 2013; Yahoo starts 2007-09). The futures series is the forward that Black-76 prices off, it is tradable, and it comes from the same source as the options. It is validated against the official index from 2013.
 23. **India VIX:** official NSE file from 2013; Yahoo close for 2008-03 to 2012 under an overlap acceptance test; our own `iv_30d_atm` is the fallback.
 24. **T-bill series replaced by a constant 6.5%**, with a quantified sensitivity bound and a test (Section 3B). The RBI DBIE scrape costs more than the less than 0.1 vol point it could move IV.
