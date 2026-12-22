@@ -6,10 +6,12 @@ paths:
   logs_root: logs
 
 ranges:
-  fo_bhavcopy:   {start: 2005-01-01, end: 2026-12-31}
-  nifty_spot:    {start: 2000-01-01, end: 2026-12-31}
-  india_vix:     {start: 2007-01-01, end: 2026-12-31}   # ingestion records the true first available date
-  rbi_tbill_91d: {start: 2005-01-01, end: 2026-12-31}
+  fo_bhavcopy:     {start: 2000-06-01, end: 2026-12-31}   # first NIFTY futures; options from 2001-06-04
+  nse_index_close: {start: 2012-01-01, end: 2026-12-31}   # official file first served between 2012-01 and 2013-01
+  yahoo_close:     {start: 2007-09-17, end: 2012-12-31}   # ^INDIAVIX from 2008-03-03; closes only
+
+pricing:
+  risk_free_rate: 0.065   # constant; effect bounded by tests/test_rate_sensitivity.py (SPEC 3B)
 
 evaluation:
   oos_start: 2008-07-01       # first walk-forward OOS day

@@ -22,10 +22,10 @@ Selling NIFTY put premium earns the variance risk premium (VRP), but its losses 
 
 | # | Dataset | Range | Source | Use |
 |---|---------|-------|--------|-----|
-| 1 | NSE F&O bhavcopy: all NIFTY index option (IDO) and index future (IDF) rows, all strikes | 2005-01 to 2026-12 | `nsearchives.nseindia.com`: legacy format to 2024-07-05, UDiFF format from 2024-07-08 | Options surface and backtest. Pre-2008 data is used only for warm-up and M2 training. Raw zips are kept permanently. |
-| 2 | Nifty 50 spot OHLC | 2000-01 to 2026-12 | niftyindices.com (source confirmed at ingestion) | Features, GARCH/CJM warm-up, B0, B3 |
-| 3 | India VIX OHLC | earliest available to 2026-12 | NSE | Overlay O; cross-check against our own `iv_30d_atm` |
-| 4 | RBI 91-day T-bill cut-off yield | 2005-01 to 2026-12 | RBI DBIE | Black-76 discounting. Weekly data, forward-filled causally, stored as a decimal. Effect on a 30-day option is about 0.5% of its price. |
+| 1 | NSE F&O bhavcopy: all NIFTY index option (IDO) and index future (IDF) rows, all strikes | 2000-06 to 2026-12 | `nsearchives.nseindia.com`: legacy format to 2024-07-05, UDiFF format from 2024-07-08 | Options surface, backtest, and the continuous-futures underlying (3A). Pre-2008 data is used only for warm-up and M2 training. Raw zips are kept permanently. |
+| 2 | NSE daily index close file `ind_close_all_DDMMYYYY.csv` (Nifty 50 and India VIX OHLC) | first available (2012 or 2013) to 2026-12 | `nsearchives.nseindia.com/content/indices/` | Official India VIX for overlay O. Official Nifty 50 used to validate the futures underlying and UDiFF `UndrlygPric`. |
+| 3 | Yahoo chart API: `^INDIAVIX` close, `^NSEI` close | 2008-03-03 (VIX), 2007-09-17 (Nifty) to 2012-12 | `query1.finance.yahoo.com/v8/finance/chart` | Pre-2013 India VIX close only. Accepted only if, on the 2013+ overlap, Yahoo vs NSE closes differ by less than 0.5% on at least 99% of days; otherwise overlay O falls back to our own `iv_30d_atm`. |
+| 4 | Risk-free rate | constant 6.5% | config | Black-76 discounting only. Sensitivity test bounds its effect (Section 3B). |
 | 5 | Metadata | derived | from dataset 1 | Trading calendar, expiry calendar, lot-size history |
 
 ### 2.1 Verified schema facts (probe of 2026-12-22: 10 files, 2001 to 2026)
@@ -43,6 +43,13 @@ Selling NIFTY put premium earns the variance risk premium (VRP), but its losses 
   - The turnover ratio is noisy on volatile days (51.8 on 2008-01-21), so the primary estimator is the gcd of OI across contracts. The turnover ratio is the cross-check.
 - **Expiry fields:** NIFTY `XpryDt` == `FininstrmActlXpryDt` on every sampled UDiFF row. We still store the actual expiry date.
 - **Close is not the last trade:** UDiFF `ClsPric` != `LastPric` (e.g. 18.55 vs 18.30). Closing-price methodology is still to be confirmed from NSE documentation (believed to be the last-30-minute VWAP).
+- **Spot and VIX sources:**
+  - The niftyindices.com history API now redirects to a login page (HTTP 302), so it is unusable without an account.
+  - The NSE `ind_close_all` file returns 404 for 2000 to 2012-01 and 200 from 2013-01-07 onward. It carries Nifty 50 and India VIX OHLC.
+  - Its Nifty close on 2026-12-21 (25562.55) equals UDiFF `UndrlygPric` exactly.
+- **Yahoo quality:**
+  - `^NSEI` starts 2007-09-17 (too late for a 1,500-day warm-up before 2008-07).
+  - `^INDIAVIX` starts 2008-03-03. Its OHLC is unreliable: in 2008, open == previous close on 101 of 202 days, and 2008-10-24 shows low == close == 45.5 against a high of 82.59. Only closes are used.
 
 ### 2.2 Slim schema `fo_nifty` (Parquet, Zstd, Hive partition `year=YYYY`)
 
@@ -71,12 +78,20 @@ Selling NIFTY put premium earns the variance risk premium (VRP), but its losses 
 5. Every expiry from 2025-09-01 onward is a Tuesday, or the trading day before a Tuesday holiday.
 6. The OI-gcd lot equals `NewBrdLotQty` wherever both exist, and lot changes happen only on dates listed in `config/lot_sizes_history.csv` (built from NSE circulars).
 7. **Cutover continuity:** daily NIFTY contract count, total volume and total OI show no level break across 2024-07-05 / 2024-07-08 beyond normal day-to-day variation.
-8. Spot close agrees with UDiFF `UndrlygPric` within 0.01% on UDiFF dates.
+8. The NSE official Nifty close agrees with UDiFF `UndrlygPric` within 0.01% on UDiFF dates.
+9. **Futures underlying vs official index (2013+):** daily return correlation > 0.99, with the tracking error reported.
+10. Yahoo vs NSE India VIX close: the overlap acceptance rule in Section 2, row 3.
 
 ## 3. Causal features (everything at date t uses data up to the close of t)
 
-### 3A. Spot and volatility (from 2000)
+### 3A. Underlying and volatility (from 2000-06)
 
+- **Underlying:** continuous NIFTY near-month futures, built from the IDF rows of dataset 1.
+  - **Roll rule:** the contract held over (t-1, t] is chosen at the close of t-1: the nearest expiry with more than 5 trading DTE, matching the options exit rule.
+  - **Return:** `r_t = ln(C_t / C_{t-1})` on that same contract, so there is never a roll jump.
+  - **Yang-Zhang inputs:** that contract's O, H, L, C on t and its close on t-1.
+  - **Excess-return index:** `I_t = I_{t-1} exp(r_t)` is causal and needs no back-adjustment. It is the underlying for B0 and B3.
+  - Futures returns are excess returns, so no risk-free rate is needed for B0.
 - **EWM return block (6 features):**
   - EWM mean log return, half-lives 5 and 21.
   - EWM Sortino, half-lives 10 and 21.
@@ -91,7 +106,10 @@ Selling NIFTY put premium earns the variance risk premium (VRP), but its losses 
 
 ### 3B. Options surface (from 2005; traded contracts only, `TtlTradgVol > 0`, `ClsPric >= 0.50`)
 
-- **Time to expiry:** `T = trading days to expiry / 252`, using the derived trading calendar. `r` is the forward-filled T-bill yield.
+- **Time to expiry:** `T = trading days to expiry / 252`, using the derived trading calendar.
+- **Risk-free rate:** constant `r = 0.065`.
+  - Justification: with a parity forward, r enters only through `e^{-rT}`. At T = 21/252 an r error of 450 bps (the 2008-2026 range around 6.5%) shifts prices by about 0.38%, which is under 0.1 vol point of IV.
+  - `tests/test_rate_sensitivity.py` must confirm that the IV shift stays under 0.1 vol point for r in [0.03, 0.11] across the traded strikes of sample dates.
 - **Forward `F_t(T)`:**
   - Primary: the median of the put-call-parity forward `K + e^{rT}(C - P)` over the 3 traded strike pairs with the smallest |C - P|.
   - Fallback: the IDF close for the same expiry (monthly expiries only).
@@ -120,7 +138,7 @@ Every feature, gamma and position at date t must be bit-for-bit identical whethe
 - **Jump penalty `lambda` in {50, 100, 200, 400, 700}:** chosen at each refit using spot data only, inside the training window:
   1. Fit on the training window minus its last 4 years.
   2. Run online inference over those last 4 years.
-  3. Score each lambda by the Sharpe of a 0/1 Nifty spot timing strategy (long in bull, cash in bear, 1-day lag, 10 bps per switch).
+  3. Score each lambda by the Sharpe of a 0/1 timing strategy on the continuous futures (long in bull, flat in bear, 1-day lag, 10 bps per switch).
   4. Refit the winning lambda on the full window.
 
   Options P&L never enters model selection.
@@ -178,7 +196,7 @@ Deltas are Black-76 values at the close of t, using each contract's own implied 
   - Research: fractional lots, compounding equity.
   - Realism: integer lots on an INR 25L account, using point-in-time lot sizes.
 - Capital reserved equals max loss (defined risk), so SPAN margin is not modeled.
-- No interest is earned on cash: strategy returns are treated as excess returns. B0 is measured in excess of the T-bill rate.
+- No interest is earned on cash: strategy returns are treated as excess returns, which is consistent with B0 being a futures (excess-return) index.
 
 ### 5.7 Costs: the 2026 schedule applied to every era
 
@@ -220,10 +238,10 @@ This answers the question "deploy from 2027?". It is conservative: STT is now at
 
 | ID | Description |
 |----|-------------|
-| B0 | Buy-and-hold Nifty 50 (reference only) |
+| B0 | Buy-and-hold continuous NIFTY futures, excess-return index I_t (reference only) |
 | B1 / B1+O | Always-on bull put spread, without / with overlay O |
 | B2 / B2+O | HMM gate (M1 features, our own forward filter) |
-| B3 / B3+O | Trend gate: RISK_ON iff Nifty close > 200-DMA (one textbook parameter, not tuned) |
+| B3 / B3+O | Trend gate: RISK_ON iff I_t > its 200-day moving average (one textbook parameter, not tuned) |
 | M1 / M1+O | CJM gate, spot features |
 | M2 / M2+O | CJM gate, spot + surface features |
 | M1+O-a/b, M2+O-a/b | H3 bear-action ablations |
@@ -327,6 +345,10 @@ tests/
 19. **Greek P&L attribution** added.
 20. **2026 cost schedule** applied to all eras, with every rate marked UNVERIFIED until reconciled.
 21. **Tooling:** jugaad-data dropped for F&O (the direct archive downloader is verified working); Python 3.12 + uv; refits on an expanding window (v2.0 left expanding vs rolling open); repo moved out of OneDrive.
+22. **Underlying = continuous near-month futures** from dataset 1 (2000-06 onward) instead of spot OHLC. Spot OHLC before 2013 has no free official source (the niftyindices API is login-gated; the NSE index file starts 2013; Yahoo starts 2007-09). The futures series is the forward that Black-76 prices off, it is tradable, and it comes from the same source as the options. It is validated against the official index from 2013.
+23. **India VIX:** official NSE file from 2013; Yahoo close for 2008-03 to 2012 under an overlap acceptance test; our own `iv_30d_atm` is the fallback.
+24. **T-bill series replaced by a constant 6.5%**, with a quantified sensitivity bound and a test (Section 3B). The RBI DBIE scrape costs more than the less than 0.1 vol point it could move IV.
+25. **F&O ingestion starts 2000-06** (the first NIFTY futures) so the futures underlying has more than 1,500 days of warm-up before 2008-07.
 
 ## Out of scope for V1
 

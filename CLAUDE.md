@@ -24,6 +24,9 @@ Python 3.12 (uv), polars, duckdb, pyarrow, numpy, pandas, scipy, arch, jumpmodel
 - Legacy header drift: OPTION_TYP vs OPTIONTYPE.
 - Legacy has no lot size: infer via gcd of OI, cross-check with UDiFF NewBrdLotQty.
 - NSE archive needs browser User-Agent + Referer; be polite (2-6 s jitter).
+- Underlying = continuous near-month NIFTY futures from the F&O bhavcopy (2000-06+), not spot. Spot OHLC pre-2013 has no free official source (niftyindices API login-gated).
+- India VIX: NSE `ind_close_all` file from 2013; Yahoo close 2008-03 to 2012 (Yahoo VIX OHLC is garbage, closes only).
+- Risk-free rate is a constant 6.5% by design (bounded effect, SPEC 3B).
 
 ## Leakage rules (non-negotiable)
 - Signal at t close executes at t+1 close.

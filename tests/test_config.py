@@ -32,7 +32,7 @@ def test_unknown_key_is_rejected(tmp_path):
 
 def test_inverted_date_range_is_rejected(tmp_path):
     def invert(r):
-        r["ranges"]["nifty_spot"] = {"start": date(2026, 1, 1), "end": date(2000, 1, 1)}
+        r["ranges"]["nse_index_close"] = {"start": date(2026, 1, 1), "end": date(2000, 1, 1)}
 
     with pytest.raises(ValidationError, match="is after end"):
         load_settings(_write_variant(tmp_path, invert))

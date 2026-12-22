@@ -40,9 +40,12 @@ class Paths(_Frozen):
 
 class Ranges(_Frozen):
     fo_bhavcopy: DateRange
-    nifty_spot: DateRange
-    india_vix: DateRange
-    rbi_tbill_91d: DateRange
+    nse_index_close: DateRange
+    yahoo_close: DateRange
+
+
+class Pricing(_Frozen):
+    risk_free_rate: float = Field(gt=0, lt=0.25)
 
 
 class Evaluation(_Frozen):
@@ -76,6 +79,7 @@ class Scraper(_Frozen):
 class Settings(_Frozen):
     paths: Paths
     ranges: Ranges
+    pricing: Pricing
     evaluation: Evaluation
     scraper: Scraper
 
