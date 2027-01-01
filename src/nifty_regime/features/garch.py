@@ -19,7 +19,7 @@ import numpy as np
 import polars as pl
 from arch import arch_model
 
-MIN_OBSERVATIONS = 1500  # SPEC 3A, about six years
+MIN_OBSERVATIONS = 750  # about three years; chosen by validation/garch_history.py (SPEC 3A)
 SCALE = 100  # the optimiser works better with returns in percent
 
 
