@@ -1,7 +1,7 @@
 # Regime-Aware NIFTY Options Research System: Specification v2.1
 
 - **Status:** draft for pre-registration. Frozen at git tag `prereg-v2.1`, created before any regime-gated out-of-sample (OOS) backtest is run. After the tag, every change is a logged trial in `logs/experiment_ledger.csv`.
-- **Supersedes:** v2.0 (`docs/spec_v2.0_original.txt`). All changes and their evidence are listed in Section 10.
+- **Supersedes:** v2.0 (`docs/spec_v2.0.md`). All changes and their evidence are listed in Section 10.
 - **Scope:** NIFTY index options only. 100% local storage. Native Windows, Python 3.12, uv.
 
 ## 1. Research question and pre-registered hypotheses
@@ -104,7 +104,7 @@ Run with `python -m nifty_regime.ingestion.checks` (guard 1 is in `stack.py`). A
 - **Yang-Zhang volatility:** `vol_20d` and `vol_60d`, annualized by sqrt(252).
   - Formula: `sigma^2 = sigma_o^2 + k sigma_c^2 + (1-k) sigma_RS^2`, with `k = 0.34 / (1.34 + (N+1)/(N-1))`.
 - **GJR-GARCH(1,1) with Student-t innovations** (`arch`):
-  - Expanding fit from 2000, refitted only on the fixed calendar (Jan 1, Jul 1), with a minimum of 1,500 observations.
+  - Expanding fit from 2000, refitted only on the fixed calendar (Jan 1, Jul 1), with a minimum of 750 observations. Chosen on pre-2008-07 data by `validation/garch_history.py`: the smallest history whose simulated forecast-volatility error is below 5% (median) and 10% (95th percentile) with under 1% failed fits. Those limits are a convention.
   - Parameters are frozen between refits; the variance recursion is stepped forward daily.
   - `garch_shock_t = tanh(ln(sqrt(252 h_{t+1|t}) / vol_60d_t))`.
 - **Open-price audit:** if Open == previous Close on more than 5% of a year's days, that year's overnight Yang-Zhang component is flagged as unreliable.
@@ -398,6 +398,7 @@ tests/
 30. **Gate threshold derived** from gain, loss and switching cost (rule C); fixed 0.40/0.60 kept as fallback and comparison.
 31. **India VIX override removed**, with its slippage doubling; no level could be derived.
 32. **Trend benchmarks** extended to 20, 50 and 200 days; statistical tests (6.7) and stress tests (6.8) added.
+33. **GARCH minimum history** lowered from 1,500 to 750 observations, by the test described in 3A.
 29. **Download completed (2026-12-24):** F&O files from 2000-06-12, index files from 2012-02-21, 31 weekend sessions included. Early July, August and September 2000 have missing days. This supersedes the coverage statements in Section 2.1.
 
 ## Out of scope for V1

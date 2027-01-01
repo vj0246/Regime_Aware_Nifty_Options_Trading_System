@@ -15,18 +15,19 @@ Python 3.12 (uv), polars, duckdb, pyarrow, numpy, pandas, scipy, arch, jumpmodel
 - `data/` (git-ignored): `raw/` zips kept forever, `parquet/`, `cache/`, `metadata/`
 - `logs/experiment_ledger.csv`: append-only trial ledger, tracked in git
 - `src/nifty_regime/{ingestion,features,models,backtest,validation}`
-- `docs/spec_v2.0_original.txt`: original unvalidated idea, kept for provenance
+- `docs/spec_v2.0.md`: original unvalidated idea, kept for provenance
+- `docs/ARCHITECTURE.md`: one-page map; `docs/LEARN_MODELS.md`: model primer
 
 ## Data facts (verified 2026-12-22, see SPEC 2.1)
 - Legacy F&O archive 2001-06-04 to 2024-07-05; UDiFF from 2024-07-08; no overlap day.
 - Volume is contracts in BOTH schemas. OI is units in both.
 - Untraded contract: ClsPric is stale (previous close). Mark at SttlmPric; fill only traded contracts.
 - Legacy header drift: OPTION_TYP vs OPTIONTYPE.
-- Legacy has no lot size: infer via gcd of OI, cross-check with UDiFF NewBrdLotQty.
+- Legacy has no lot size: derive from traded value / (contracts x (strike + close)).
 - NSE archive needs browser User-Agent + Referer; be polite (2-6 s jitter).
 - Underlying = continuous near-month NIFTY futures from the F&O bhavcopy (2000-06+), not spot. Spot OHLC pre-2013 has no free official source (niftyindices API login-gated).
 - India VIX: NSE `ind_close_all` file from 2013; Yahoo close 2008-03 to 2012 (Yahoo VIX OHLC is garbage, closes only).
-- Risk-free rate is a constant 6.5% by design (bounded effect, SPEC 3B).
+- Risk-free rate: RBI 91-day T-bill (data/raw/rates-tbill-91.csv, downloaded by hand).
 
 ## Leakage rules (non-negotiable)
 - Signal at t close executes at t+1 close.
